@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, budget_bar, left %}
+{% set id, destination, purpose, start, end, budget, code, trip_origin = trip %}
+{% block title %}{{ trip[1] }}{% endblock %}
+{% block content %}
+<div class="trip-head">
+  <svg class="route" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 92C260 -4 680 -8 1010 66"/></svg>
+  {% set origin = booking.origin if booking else trip_origin %}
+  <h1>{{ origin }} <svg viewBox="0 0 48 24" aria-label="–"><path d="M2 12h42M34 3l10 9-10 9"/></svg> {{ destination }}</h1>
+  {{ status(code, STATUSES) }}
+</div>
+<div class="actions">
+  {% if booking %}<a class="button" href="{{ url_for('booking_view', reference=booking.reference) }}">Brona bax</a>
+  {% elif editable %}<a class="button" href="{{ url_for('trip_edit', trip_id=id) }}">Dəyiş</a>{% endif %}
+  {% if user.admin %}
+  <form method="post" action="{{ url_for('trip_delete', trip_id=id) }}" onsubmit="return confirm('Ezamiyyət və onun bütün xərcləri silinsin?')"><button class="reject">Ezamiyyəti sil</button></form>
+  {% endif %}
+</div>
+<div class="columns">
+  <div>
+    <dl class="facts">
+      {% if booking %}<div><dt>Bron</dt><dd><strong>{{ booking.reference }}</strong> {{ status(booking.status, BOOKING_STATUSES) }}<br>{{ booking.hotel_name }}, {{ booking.nights }} gecə, {{ booking.total_price|money }} AZN <small>demo qiymət</small></dd></div>{% endif %}
+      <div><dt>Haradan</dt><dd>{{ booking.origin if booking else trip_origin }}</dd></div>
+      <div><dt>Məqsəd</dt><dd>{{ purpose or '–' }}</dd></div>
+      <div><dt>Tarix</dt><dd>{{ start|period(end) }}</dd></div>
+      <div><dt>Büdcə</dt><dd>{{ budget|money }} AZN</dd></div>
+      <div><dt>Xərc</dt><dd>{{ spent|money }} AZN{{ budget_bar(spent, budget) }}</dd></div>
+      <div><dt>Qalıq</dt><dd>{{ left(budget, spent) }}</dd></div>
+    </dl>
+
+    <section class="stack" id="plan">
+      <div class="page-head"><h2>Səfər planı</h2>
+      {% if city_id and plan_open %}<a class="button primary" href="{{ url_for('map3d.city', city_id=city_id, trip=id) }}">3D şəhərdə yer seç</a>{% endif %}</div>
+      {% if plan %}
+      <div class="scroll"><table class="stacked">
+        <thead><tr><th>Tarix</th><th>Yer</th><th>Say</th><th class="num">Qiymət, AZN</th><th class="num">Cəmi, AZN</th><th></th></tr></thead>
+        <tbody>
+        {% for item_id, name, type, date, quantity, count, price, total in plan %}
+        {% set unit = plan_units.get(type, ('dəfə', 'nəfər')) %}
+        <tr>
+          <td data-label="Tarix" class="nowrap">{{ date|dmy }}</td>
+          <td data-label="Yer"><span><strong>{{ name }}</strong> <small>{{ PLACE_TYPES[type] }}</small></span></td>
+          <td data-label="Say">{{ quantity }} {{ unit[0] }}, {{ count }} {{ unit[1] }}</td>
+          <td data-label="Qiymət" class="num">{{ price|money }}</td><td data-label="Cəmi" class="num">{{ total|money }}</td>
+          <td class="num">{% if plan_open %}<form method="post" action="{{ url_for('plan_delete', trip_id=id, item_id=item_id) }}"><button class="link" aria-label="{{ name }}: plandan sil">Sil</button></form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p>Planın cəmi <strong>{{ plan_total|money }} AZN</strong>{% if hotel_total %} (otel bronu ilə birlikdə){% endif %}, büdcə {{ budget|money }} AZN.
+        {% if plan_total > budget %}<span class="over-text">Plan büdcədən {{ (plan_total - budget)|money }} AZN çoxdur.</span>{% else %}Plandan sonra {{ (budget - plan_total)|money }} AZN qalır.{% endif %}</p>
+      {% elif plan_open %}
+      <p class="empty">Harada qalacağınızı, harada neçə dəfə yeyəcəyinizi və haraları gəzəcəyinizi buraya yazın.</p>
+      {% else %}<p class="empty">Bu ezamiyyət üçün plan qurulmayıb.</p>{% endif %}
+      {% if plan_open and places %}
+      <details class="boxed">
+        <summary>Siyahıdan əlavə et</summary>
+        <form class="stack" id="plan-form" method="post" action="{{ url_for('plan_add', trip_id=id) }}" data-start="{{ start.strftime('%Y-%m-%d') }}" data-end="{{ end.strftime('%Y-%m-%d') }}" data-people="{{ members|length }}">
+          <label>Yer
+            <select name="place_id" required>
+              {% for type, group in places|groupby('place_type') %}
+              <optgroup label="{{ PLACE_TYPES[type] }}">
+                {% for place in group %}<option value="{{ place.id }}" data-type="{{ type }}" data-price="{{ place.price }}">{{ place.name }}{% if place.price %} ({{ place.price_info }}){% endif %}</option>{% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+          </label>
+          {% include "_plan_fields.html" %}
+          <button class="primary">Plana əlavə et</button>
+        </form>
+      </details>
+      {% elif plan_open and not city_id %}<p class="empty">Bu şəhər xəritədə yoxdur, ona görə yerləri siyahıdan seçmək olmur.</p>{% endif %}
+    </section>
+
+    <h2>Xərclər</h2>
+    {% if expenses %}
+    <div class="scroll"><table class="stacked">
+      <thead><tr><th>Tarix</th><th>İşçi</th><th>Kateqoriya</th><th>Qeyd</th><th class="num">Məbləğ, AZN</th><th></th></tr></thead>
+      <tbody>
+      {% for x in expenses %}
+      <tr>
+        <td data-label="Tarix" class="nowrap">{{ x[4]|dmy }}</td><td data-label="İşçi">{{ x[1] }}</td><td data-label="Kateqoriya">{{ CATEGORIES[x[2]] }}</td><td data-label="Qeyd">{{ x[5] or '' }}</td><td data-label="Məbləğ" class="num">{{ x[3]|money }}</td>
+        <td class="num">{% if user.admin or x[6] == user.id %}<form method="post" action="{{ url_for('expense_delete', trip_id=id, expense_id=x[0]) }}" onsubmit="return confirm('Bu xərc silinsin?')"><button class="link" aria-label="{{ CATEGORIES[x[2]] }}, {{ x[3]|money }} AZN xərcini sil">Sil</button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="empty">Bu ezamiyyətdə hələ xərc yoxdur.</p>{% endif %}
+  </div>
+
+  <div>
+    {% if user.admin %}
+    <form class="boxed inline" method="post" action="{{ url_for('trip_status', trip_id=id) }}">
+      <label>Status
+        <select name="status">
+          {% for key, label in STATUSES.items() %}<option value="{{ key }}" {% if key == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button>Dəyiş</button>
+    </form>
+    {% endif %}
+
+    <section class="stack boxed">
+      <h2>İşçilər</h2>
+      {% if members %}
+      <ul class="people">{% for m in members %}<li>{{ m[1] }}{% if m[2] %} <small>{{ m[2] }}</small>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="empty">Hələ heç kim təyin olunmayıb.</p>{% endif %}
+      {% if others and code not in ('COMPLETED', 'CANCELLED') %}
+      <form method="post" action="{{ url_for('trip_assign', trip_id=id) }}" class="inline">
+        <label>İşçi əlavə et
+          <select name="employee_id" required>
+            <option value="">Seçin</option>
+            {% for e in others %}<option value="{{ e[0] }}">{{ e[1] }}</option>{% endfor %}
+          </select>
+        </label>
+        <button>Təyin et</button>
+      </form>
+      {% endif %}
+    </section>
+
+    {% if code == 'CANCELLED' %}<p class="empty">Ləğv edilmiş ezamiyyətə xərc yazılmır.</p>
+    {% elif booking and booking.status == 'PENDING' %}<p class="empty">Xərc bron təsdiqlənəndən sonra yazılır.</p>
+    {% elif not members %}<p class="empty">Xərc yazmaq üçün əvvəl ezamiyyətə işçi təyin edin.</p>
+    {% else %}
+    <form class="stack boxed" method="post" action="{{ url_for('expense_add', trip_id=id) }}">
+      <h2>Yeni xərc</h2>
+      {% if user.admin %}
+      <label>İşçi
+        <select name="employee_id" required>
+          {% for m in payers %}<option value="{{ m[0] }}" {% if request.form.employee_id == m[0]|string %}selected{% endif %}>{{ m[1] }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label>Kateqoriya
+        <select name="category">
+          {% for key, label in CATEGORIES.items() %}<option value="{{ key }}" {% if request.form.category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="pair">
+        <label>Məbləğ, AZN <input type="number" name="amount" required min="0.01" max="99999999" step="0.01" value="{{ request.form.amount }}"></label>
+        <label>Tarix <input type="date" name="expense_date" required min="{{ start.strftime('%Y-%m-%d') }}" max="{{ end.strftime('%Y-%m-%d') }}" value="{{ request.form.expense_date or start.strftime('%Y-%m-%d') }}"></label>
+      </div>
+      <label>Qeyd <input name="note" maxlength="200" placeholder="Aviabilet" value="{{ request.form.note }}"></label>
+      <button class="primary">Xərci əlavə et</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='plan.js') }}"></script>{% endblock %}

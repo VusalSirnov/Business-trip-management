@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Qeydiyyat{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ company }}: işçi qeydiyyatı</h1>
+<form method="post" class="stack">
+  <label>Ad və soyad <input name="full_name" required maxlength="100" autocomplete="name" value="{{ request.form.full_name }}"></label>
+  <label>Şöbə <input name="department" maxlength="100" value="{{ request.form.department }}"></label>
+  <label>E-poçt <input type="email" name="email" required maxlength="100" autocomplete="username" value="{{ request.form.email }}"></label>
+  <label>Yeni parol, ən azı 8 simvol <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+  <button class="primary">Qeydiyyatdan keç</button>
+</form>
+<p>Hesabınız var? <a href="{{ url_for('login') }}">Daxil olun</a>.</p>
+{% endblock %}

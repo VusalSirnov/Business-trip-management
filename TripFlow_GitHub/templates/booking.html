@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, booking_actions %}
+{% block title %}Bron {{ booking.reference }}{% endblock %}
+{% block content %}
+{% if done %}
+<section class="done boxed">
+  <h1>{{ 'Səfəriniz bron edildi' if booking.status == 'CONFIRMED' else 'Bronunuz göndərildi' if booking.status == 'PENDING' else 'Bron' }}</h1>
+  <p>Bron nömrəniz: <strong class="reference">{{ booking.reference }}</strong></p>
+  <p>{% if booking.status == 'PENDING' %}Admin təsdiqləyəndə status "Təsdiqlənib" olacaq. {% endif %}Bronu istənilən vaxt <a href="{{ url_for('my_trips') }}">Səfərlərim</a> bölməsində tapa bilərsiniz.</p>
+</section>
+{% endif %}
+<div class="trip-head">
+  <svg class="route" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 92C260 -4 680 -8 1010 66"/></svg>
+  <{{ 'p' if done else 'h1' }} class="route-title">{{ booking.origin }} <svg viewBox="0 0 48 24" aria-label="–"><path d="M2 12h42M34 3l10 9-10 9"/></svg> {{ booking.destination }}</{{ 'p' if done else 'h1' }}>
+  {{ status(booking.status, BOOKING_STATUSES) }}
+</div>
+<div class="columns">
+  <div>
+    <dl class="facts">
+      <div><dt>Bron nömrəsi</dt><dd><strong>{{ booking.reference }}</strong></dd></div>
+      <div><dt>Haradan</dt><dd>{{ booking.origin }}{% if booking.origin_country %}, {{ booking.origin_country }}{% endif %}</dd></div>
+      <div><dt>Hara</dt><dd>{{ booking.destination }}{% if booking.destination_country %}, {{ booking.destination_country }}{% endif %}</dd></div>
+      <div><dt>Tarix</dt><dd>{{ booking.start_date|period(booking.end_date) }}, {{ booking.nights }} gecə</dd></div>
+      <div><dt>Məqsəd</dt><dd>{{ booking.purpose or '–' }}</dd></div>
+      <div><dt>Səyahətçilər</dt><dd>{{ booking.travelers }} nəfər{% if members %}<br><small>{{ members|map(attribute=1)|join(', ') }}</small>{% endif %}</dd></div>
+      <div><dt>Bron edən</dt><dd>{{ booking.booker or 'Silinmiş işçi' }}, {{ booking.created_at|dmy }}</dd></div>
+    </dl>
+    {% if plan %}
+    <h2>Gediləcək yerlər</h2>
+    <ul class="people">
+      {% for item_id, name, type, date, quantity, count, price, total in plan %}
+      <li><strong>{{ name }}</strong> <small>{{ PLACE_TYPES[type] }}</small><br>{{ date|dmy }}, {{ quantity }} {{ plan_units.get(type, ('dəfə',))[0] }}{% if total %}, {{ total|money }} AZN <small>demo qiymət</small>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if changeable %}
+    <div class="actions">
+      <a class="button" href="{{ url_for('booking_edit', reference=booking.reference) }}">Bronu dəyiş</a>
+      <form method="post" action="{{ url_for('booking_cancel', reference=booking.reference) }}" onsubmit="return confirm('Bron ləğv edilsin? Ləğv edilmiş bronu geri qaytarmaq olmur.')"><button class="reject">Bronu ləğv et</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <aside class="summary boxed">
+    <h2>{{ booking.hotel_name }}</h2>
+    <p><span class="demo-tag">Demo qiymət</span></p>
+    <dl class="facts">
+      <div><dt>1 otaq, 1 gecə</dt><dd class="num">{{ booking.room_price|money }} AZN</dd></div>
+      <div><dt>Gecə</dt><dd>{{ booking.nights }}</dd></div>
+      <div><dt>Otaq</dt><dd>{{ booking.rooms }}</dd></div>
+    </dl>
+    <p class="total-line"><span>Cəmi</span> <strong>{{ booking.total_price|money }} AZN</strong></p>
+    <small>Real oteldə yer saxlanılmayıb və ödəniş alınmayıb.</small>
+    {% if user.admin and booking.status == 'PENDING' and booking.trip_status == 'PLANNED' %}{{ booking_actions(booking) }}{% endif %}
+    <a class="button" href="{{ url_for('trip', trip_id=booking.trip_id) }}">{{ 'Plan və xərclər' if booking.status in ('PENDING', 'CONFIRMED') else 'Ezamiyyətə bax' }}</a>
+  </aside>
+</div>
+{% endblock %}

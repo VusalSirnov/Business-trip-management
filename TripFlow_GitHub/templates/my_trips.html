@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, booking_actions %}
+{% block title %}Səfərlərim{% endblock %}
+{% macro card(b, decide=false) %}
+<li class="plan-card">
+  <div class="plan-top"><span>{{ b.reference }}</span>{{ status(b.status, BOOKING_STATUSES) }}</div>
+  <h3><a href="{{ url_for('booking_view', reference=b.reference) }}">{{ b.origin }} → {{ b.destination }}</a></h3>
+  <dl>
+    <div><dt>Tarix</dt><dd>{{ b.start_date|period(b.end_date) }}</dd></div>
+    <div><dt>Otel</dt><dd>{{ b.hotel_name }}</dd></div>
+    <div><dt>Kim</dt><dd>{{ b.travelers }} nəfər, bron edən {{ b.booker or 'silinmiş işçi' }}</dd></div>
+    <div><dt>Cəmi</dt><dd><strong>{{ b.total_price|money }} AZN</strong> <small>demo qiymət</small></dd></div>
+  </dl>
+  {% if decide %}{{ booking_actions(b) }}{% else %}<div class="actions"><a class="button" href="{{ url_for('booking_view', reference=b.reference) }}">Brona bax</a></div>{% endif %}
+</li>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>Səfərlərim</h1><a class="button primary" href="{{ url_for('book') }}">Səfər bron et</a></div>
+{% if pending %}
+<section class="plan-group"><h2>Təsdiqinizi gözləyir <small>{{ pending|length }}</small></h2>
+  <ul class="plan-grid">{% for b in pending %}{{ card(b, true) }}{% endfor %}</ul></section>
+{% endif %}
+<section class="plan-group"><h2>Qarşıdakı səfərlər</h2>
+  {% if active %}<ul class="plan-grid">{% for b in active %}{{ card(b) }}{% endfor %}</ul>
+  {% else %}<p class="empty">Hələ bronunuz yoxdur. "Səfər bron et" düyməsi ilə şəhər, tarix və otel seçin.</p>{% endif %}
+</section>
+{% if past %}
+<section class="plan-group"><h2>Keçmiş və ləğv edilmiş</h2>
+  <ul class="plan-grid">{% for b in past %}{{ card(b) }}{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

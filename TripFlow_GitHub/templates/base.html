@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Ezamiyyətlər{% endblock %} · TripFlow</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffc915'/%3E%3Cpath d='M9 23 23 9M12 9h11v11' fill='none' stroke='%231c1c1a' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='motion.css') }}">
+  <meta name="theme-color" content="#1c1c1a">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% macro nav(endpoint, label, also=()) %}
+  <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or request.endpoint in also %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endmacro %}
+  <a class="skip" href="#main">Məzmuna keç</a>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('trips') }}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 23 23 9M12 9h11v11"/></svg>{% if user %}<span class="product">TripFlow</span><strong class="company" title="{{ user.company }}">{{ user.company }}</strong>{% else %}TripFlow <small>Ezamiyyət İdarəetmə Sistemi</small>{% endif %}
+    </a>
+    {% if user %}
+    <nav aria-label="Əsas menyu">
+      {{ nav('trips', 'Ezamiyyətlər', ('trip', 'trip_new', 'trip_edit')) }}
+      {{ nav('my_trips', 'Səfərlərim', ('book', 'booking_view', 'booking_done', 'booking_edit')) }}
+      {{ nav('map3d.cities', 'Şəhərlər', ('map3d.city',)) }}
+      {% if user.admin %}{{ nav('employees', 'İşçilər') }}{{ nav('report_page', 'Hesabat') }}{% endif %}
+    </nav>
+    <form class="account" method="post" action="{{ url_for('logout') }}">
+      <a href="{{ url_for('password_change') }}" title="Parolu dəyiş">{{ user.name }} <small>{{ 'Admin' if user.admin else 'İşçi' }}</small></a>
+      <button class="link">Çıxış</button>
+    </form>
+    {% endif %}
+  </header>
+  <main id="main" class="{% block main_class %}{% endblock %}">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Tələbə layihəsi. Bütün məlumat nümunədir, real bron edilmir.</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

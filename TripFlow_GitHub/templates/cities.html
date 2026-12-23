@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Şəhərlər{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Şəhərlər</h1>
+  <p>Şəhəri seçin: otel, market və tanınmış yerlərə 3D səhnədə və ya kartlarda baxın.</p></div>
+  <a class="button" href="{{ url_for('trips') }}">Qlobusda bax</a>
+</div>
+{% if cities %}
+<div class="list-tools">
+  <input id="city-filter" type="search" placeholder="Şəhər və ya ölkə axtarın" aria-label="Şəhər və ya ölkə axtarın">
+  <select id="country-filter" aria-label="Ölkəyə görə süzgəc"><option value="">Bütün ölkələr</option></select>
+  <div class="filters" role="group" aria-label="Qitə">
+    <button data-continent="" aria-pressed="true">Hamısı</button>
+    {% for name in continents %}<button data-continent="{{ name }}" aria-pressed="false">{{ name }}</button>{% endfor %}
+  </div>
+  <small id="city-total" role="status">{{ cities|length }} şəhər</small>
+</div>
+<ul class="city-grid" id="city-grid">
+  {% for city in cities %}
+  <li data-city="{{ city.city }}" data-country="{{ city.country }}" data-continent="{{ city.continent or '' }}"><a class="{{ city.scene_style or 'euro' }}" href="{{ url_for('map3d.city', city_id=city.id) }}">
+    <strong>{{ city.city }}</strong><span>{{ city.country }}</span>
+    <small>{% for key, label in [('landmarks', 'tanınmış yer'), ('hotels', 'otel'), ('markets', 'market'), ('restaurants', 'restoran')] if city[key] %}{{ city[key] }} {{ label }}{{ ', ' if not loop.last }}{% else %}Hələ məkan yoxdur{% endfor %}</small>
+  </a></li>
+  {% endfor %}
+</ul>
+<p class="empty" id="city-empty" hidden>Belə şəhər və ya ölkə tapılmadı.</p>
+{% else %}<p class="empty">Hələ şəhər əlavə olunmayıb.</p>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  // Süzgəc: mətn (şəhər, ölkə) və qitə birlikdə işləyir
+  import { fold } from "{{ url_for('static', filename='citysearch.js') }}";
+  const input = document.getElementById("city-filter");
+  const buttons = [...document.querySelectorAll("button[data-continent]")];
+  const items = [...document.querySelectorAll("#city-grid li")].map((node) => ({ node, text: fold(`${node.dataset.city} ${node.dataset.country}`) }));
+  const land = document.getElementById("country-filter");
+  land?.append(...[...new Set(items.map(({ node }) => node.dataset.country))].sort((a, b) => a.localeCompare(b, "az")).map((name) => new Option(name, name)));
+  let continent = "";
+  const apply = () => {
+    const words = fold(input.value).split(" ");
+    const shown = items.filter(({ node, text }) => {
+      node.hidden = (continent && node.dataset.continent !== continent) || (land.value && node.dataset.country !== land.value) || !words.every((word) => text.includes(word));
+      return !node.hidden;
+    }).length;
+    document.getElementById("city-total").textContent = `${shown} şəhər`;
+    document.getElementById("city-empty").hidden = shown > 0;
+  };
+  input?.addEventListener("input", apply);
+  land?.addEventListener("change", apply);
+  buttons.forEach((button) => button.addEventListener("click", () => {
+    continent = button.dataset.continent;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b === button));
+    apply();
+  }));
+  if (input?.value) apply(); // brauzer "geri" düyməsində mətni saxlayır
+</script>
+{% endblock %}

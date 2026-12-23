@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ezamiyyəti dəyiş' if trip else 'Yeni ezamiyyət' }}{% endblock %}
+{% block main_class %}planner{% endblock %}
+{% block content %}
+<h1>{{ 'Ezamiyyəti dəyiş' if trip else 'Yeni ezamiyyət' }}</h1>
+<div class="columns">
+<form class="stack boxed" id="trip-form" method="post" data-cities="{{ url_for('map3d.api_cities') }}">
+  <div>
+    <label for="origin">Haradan</label>
+    <div class="search"><input id="origin" name="origin" required maxlength="100" placeholder="Şəhər yazın" value="{{ form.origin }}"></div>
+    <div class="locate"><button type="button" class="link" id="locate" hidden>Mövcud yerimi istifadə et</button> <small id="locate-status" role="status"></small></div>
+  </div>
+  <div>
+    <label for="destination">Təyinat yeri</label>
+    <div class="search"><input id="destination" name="destination" required maxlength="100" placeholder="Şəhər və ya ölkə yazın" value="{{ form.destination }}"></div>
+  </div>
+  <label>Məqsəd
+    <input name="purpose" maxlength="200" placeholder="Tədarükçi ilə görüş" value="{{ form.purpose }}">
+  </label>
+  <div class="pair">
+    <label>Başlanğıc tarixi <input type="date" name="start_date" required value="{{ form.start_date }}"></label>
+    <label>Bitmə tarixi <input type="date" name="end_date" required value="{{ form.end_date }}"></label>
+  </div>
+  <label>Büdcə, AZN
+    <input type="number" name="budget" required min="0" max="99999999" step="0.01" placeholder="1500" value="{{ form.budget }}">
+  </label>
+  {% if user.admin and not trip %}
+  <fieldset>
+    <legend>Kim gedir?</legend>
+    {% for id, name, job, department, email in employees %}
+    <label class="check"><input type="checkbox" name="employees" value="{{ id }}" {% if id in chosen %}checked{% endif %}> {{ name }}{% if job %} <small>{{ job }}</small>{% endif %}</label>
+    {% else %}
+    <p class="empty">Siyahı boşdur. <a href="{{ url_for('employees') }}">İşçi əlavə edin</a> və ya sonra təyin edin.</p>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <div class="actions">
+    <button class="primary">{{ 'Dəyişikliyi saxla' if trip else 'Ezamiyyəti yarat' }}</button>
+    <a class="button link" href="{{ url_for('trip', trip_id=trip[0]) if trip else url_for('trips') }}">İmtina</a>
+  </div>
+</form>
+<aside class="summary boxed" aria-live="polite">
+  <h2>Xülasə</h2>
+  <dl class="facts">
+    <div><dt>Marşrut</dt><dd id="sum-route">–</dd></div>
+    <div><dt>Məsafə</dt><dd id="sum-distance">–</dd></div>
+    <div><dt>Müddət</dt><dd id="sum-days">–</dd></div>
+    <div><dt>Gündəlik büdcə</dt><dd id="sum-daily">–</dd></div>
+  </dl>
+  <small>Məsafə düz xətt üzrə təxminidir.</small>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='planner.js') }}"></script>{% endblock %}

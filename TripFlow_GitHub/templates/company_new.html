@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Hesab yarat{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Hesab yarat</h1>
+<p>Şirkətinizin admini siz olacaqsınız. Məlumatınızı yalnız sizin şirkət görəcək.</p>
+<form method="post" class="stack">
+  <label>Şirkətin adı <input name="company" required maxlength="100" autocomplete="organization" value="{{ request.form.company }}"></label>
+  <label>Adınız və soyadınız <input name="full_name" required maxlength="100" autocomplete="name" value="{{ request.form.full_name }}"></label>
+  <label>E-poçt <input type="email" name="email" required maxlength="100" autocomplete="username" value="{{ request.form.email }}"></label>
+  <label>Parol, ən azı 8 simvol <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+  <button class="primary">Hesabı yarat</button>
+</form>
+<p>Hesabınız var? <a href="{{ url_for('login') }}">Daxil olun</a>.</p>
+{% endblock %}

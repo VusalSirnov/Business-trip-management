@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block main_class %}login{% endblock %}
+{% block content %}
+<section class="login-sign">
+  <div class="login-text">
+    <h1>Kim gedir, hara,<br>nəyə xərcləyir?</h1>
+    <p>Bütün ezamiyyətlər və xərclər bir bazada.</p>
+  </div>
+  <figure class="az-map" aria-label="Azərbaycan xəritəsi" style="--ratio: {{ g.az_map.width / g.az_map.height }}">
+    <svg viewBox="0 0 {{ g.az_map.width }} {{ g.az_map.height }}" aria-hidden="true">
+      <defs>
+        <linearGradient id="az-land" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#fffbea"/><stop offset="1" stop-color="#ffe59a"/>
+        </linearGradient>
+      </defs>
+      <path class="az-land" d="{{ g.az_map.outline }}" fill="url(#az-land)"/>
+      {% for route in g.az_map.routes %}
+      <path class="az-route" d="{{ route }}"/>
+      {% endfor %}
+    </svg>
+    {% for city in g.az_map.cities %}
+    <span class="az-city {{ city.side }}" style="left: {{ city.left }}%; top: {{ city.top }}%"><b>{{ city.name }}</b></span>
+    {% endfor %}
+  </figure>
+</section>
+<div class="login-side">
+<form class="stack" method="post">
+  <h2>Giriş</h2>
+  <label>E-poçt
+    <input type="email" name="email" value="{{ request.form.email }}" autocomplete="username" required autofocus>
+  </label>
+  <label>Parol
+    <input type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button class="primary">Daxil ol</button>
+</form>
+<section class="demo-accounts">
+  <h2>Hesabınız yoxdur?</h2>
+  <p>Şirkət sahibisinizsə, hesab yaradın. İşçisinizsə, admindən dəvət linki istəyin.</p>
+  <div class="actions"><a class="button" href="{{ url_for('company_new') }}">Hesab yarat</a></div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Bronu dəyiş' if booking else 'Səfər bron et' }}{% endblock %}
+{% block content %}
+<div>
+  <h1>{{ 'Bronu dəyiş' if booking else 'Səfər bron et' }}</h1>
+  <p class="lead"><span class="demo-tag">Demo</span> Otellər və qiymətlər nümunədir. Real oteldə yer saxlanılmır, ödəniş alınmır.</p>
+</div>
+<form class="columns" id="book-form" method="post" data-cities="{{ url_for('map3d.api_cities') }}" data-hotels="{{ url_for('map3d.api_hotels', city_id=0) }}" data-hotel="{{ form.hotel_id }}" data-visits="{{ (visits or [])|tojson|forceescape }}"
+  {% if booking %}data-booked-id="{{ booking.hotel_id or 0 }}" data-booked-name="{{ booking.hotel_name }}" data-booked-price="{{ booking.room_price }}"{% endif %}>
+  <div>
+    <section class="stack boxed">
+      <h2>1. Hara və nə vaxt</h2>
+      {% if booking %}
+      <p>Hara: <strong>{{ booking.destination }}</strong><br><small>Təyinat şəhərini dəyişmək üçün bu bronu ləğv edib yenisini edin.</small></p>
+      <input type="hidden" name="destination" value="{{ booking.destination }}">
+      <input type="hidden" name="destination_id" value="{{ form.destination_id }}">
+      {% endif %}
+      <div class="pair route-pair">
+        <div><label for="origin">Haradan</label>
+          <div class="search"><input id="origin" name="origin" required maxlength="100" placeholder="Şəhər yazın" value="{{ form.origin }}"></div>
+          <input type="hidden" name="origin_id" value="{{ form.origin_id }}">
+          <div class="locate"><button type="button" class="link" id="locate" hidden>Mövcud yerimi istifadə et</button> <small id="locate-status" role="status"></small></div></div>
+        {% if not booking %}<div><label for="destination">Hara</label>
+          <div class="search"><input id="destination" name="destination" required maxlength="100" placeholder="Şəhər və ya ölkə yazın" value="{{ form.destination }}"></div>
+          <input type="hidden" name="destination_id" value="{{ form.destination_id }}"></div>{% endif %}
+      </div>
+      <div class="pair">
+        <label>Gediş <input type="date" name="start_date" required min="{{ today }}" value="{{ form.start_date }}"></label>
+        <label>Qayıdış <input type="date" name="end_date" required min="{{ today }}" value="{{ form.end_date }}"></label>
+      </div>
+      <div class="pair">
+        <label>Neçə nəfər <input type="number" name="travelers" required min="1" max="100" value="{{ form.travelers }}"></label>
+        <label>Neçə otaq <input type="number" name="rooms" required min="1" max="100" value="{{ form.rooms }}"></label>
+      </div>
+    </section>
+
+    <section class="stack boxed" aria-labelledby="hotel-title">
+      <div class="page-head"><h2 id="hotel-title">2. Otel</h2>
+        <div class="filters" role="group" aria-label="Otelləri sırala" id="hotel-sort" hidden>
+          <button type="button" data-sort="1" aria-pressed="true">Əvvəl ucuz</button>
+          <button type="button" data-sort="-1" aria-pressed="false">Əvvəl bahalı</button>
+        </div></div>
+      <div id="hotels" class="hotel-list" role="radiogroup" aria-labelledby="hotel-title"></div>
+      <p id="hotel-message" class="empty" role="status">Əvvəl hara getdiyinizi seçin.</p>
+      <input type="hidden" name="room_price">
+    </section>
+
+    {% if booking %}
+    <p>Gediləcək yerləri <a href="{{ url_for('trip', trip_id=booking.trip_id, _anchor='plan') }}">səfər planında</a> əlavə edin və ya silin.</p>
+    {% else %}
+    <section class="stack boxed" aria-labelledby="visits-title">
+      <div><h2 id="visits-title">3. Harada yeyək, haranı gəzək</h2>
+      <p><small>İstədiyiniz qədər yer seçin. İstəyə bağlıdır, sonra da əlavə etmək olar.</small></p></div>
+      <div id="visits" class="hotel-list"></div>
+      <p id="visits-message" class="empty">Əvvəl hara getdiyinizi seçin.</p>
+    </section>
+    {% endif %}
+
+    <section class="stack boxed">
+      <h2>{{ 3 if booking else 4 }}. Səfər haqqında</h2>
+      <label>Məqsəd <input name="purpose" required maxlength="100" placeholder="Tədarükçi ilə görüş" value="{{ form.purpose }}"></label>
+      <label>Bilet və digər xərclər üçün büdcə, AZN <small>İstəyə bağlıdır. Otelin və seçdiyiniz yerlərin üstünə gəlib ezamiyyətin büdcəsi olur.</small>
+        <input type="number" name="extra_budget" min="0" max="9999999" step="0.01" placeholder="0" value="{{ form.extra_budget }}"></label>
+      {% if user.admin and not booking %}
+      <fieldset>
+        <legend>Kim gedir?</legend>
+        {% for id, name, job, department, email in employees %}
+        <label class="check"><input type="checkbox" name="employees" value="{{ id }}" {% if id in chosen %}checked{% endif %}> {{ name }}{% if job %} <small>{{ job }}</small>{% endif %}</label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="summary boxed" aria-live="polite">
+    <h2>Bronun xülasəsi</h2>
+    <dl class="facts">
+      <div><dt>Marşrut</dt><dd id="sum-route">–</dd></div>
+      <div><dt>Müddət</dt><dd id="sum-nights">–</dd></div>
+      <div><dt>Otel</dt><dd id="sum-hotel">–</dd></div>
+      <div><dt>Hesablama</dt><dd id="sum-math">–</dd></div>
+    </dl>
+    <p class="total-line"><span>{{ 'Cəmi' if booking else 'Otel cəmi' }}</span> <strong id="sum-total">–</strong></p>
+    {% if not booking %}
+    <div id="sum-visits" hidden><strong>Gediləcək yerlər</strong><ul id="sum-visit-list"></ul></div>
+    {% endif %}
+    <button class="primary">{{ 'Dəyişikliyi saxla' if booking else 'Səfəri bron et' }}</button>
+    <small>{% if user.admin %}Admin olduğunuz üçün bron dərhal təsdiqlənir.{% else %}Bron adminin təsdiqinə göndərilir.{% endif %} Ödəniş alınmır.</small>
+    <a href="{{ url_for('booking_view', reference=booking.reference) if booking else url_for('trips') }}">İmtina</a>
+  </aside>
+</form>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='book.js') }}"></script>{% endblock %}

@@ -1,0 +1,12 @@
+/* Saytın CSS hərəkətləri. Qayda: səhifə açılanda və siçan üstündən keçəndə heç nə tərpənmir.
+   Buradakı hər hərəkət yalnız istifadəçinin klikindən sonra başlayır. Qlobusun və 3D səhnənin
+   klikdən sonrakı hərəkətləri globe.js və scene.js-dədir.
+   Yalnız opacity və transform dəyişir: brauzer onları GPU-da hesablayır. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  /* Məlumat paneli və dialoq yalnız klikdən sonra açılır */
+  .map-panel, dialog[open] { animation: rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  dialog[open]::backdrop { animation: rise 0.2s; }
+  /* Basılan düymə azca içəri gedir */
+  button:active:not(.marker, .scene-label, :disabled), .button:active { transform: scale(0.98); }
+}

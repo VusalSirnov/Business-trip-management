@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}İşçilər{% endblock %}
+{% block content %}
+<h1>İşçilər</h1>
+<div class="columns">
+  <div>
+    {% if employees %}
+    <div class="scroll"><table class="stacked">
+      <thead><tr><th>Ad və soyad</th><th>Vəzifə</th><th>Şöbə</th><th>E-poçt</th><th></th></tr></thead>
+      <tbody>
+        {% for id, name, job, department, email in employees %}
+        <tr>
+          <td data-label="Ad"><strong>{{ name }}</strong></td><td data-label="Vəzifə">{{ job or '' }}</td><td data-label="Şöbə">{{ department or '' }}</td><td data-label="E-poçt">{{ email or '' }}</td>
+          <td class="num">{% if id != user.id %}<form method="post" action="{{ url_for('employee_delete', employee_id=id) }}" onsubmit="return confirm('İşçi və onun bütün xərcləri silinsin?')"><button class="link" aria-label="{{ name }} adlı işçini sil">Sil</button></form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="empty">Siyahı boşdur.</p>{% endif %}
+  </div>
+  <div>
+    <section class="stack boxed">
+      <h2>Dəvət linki</h2>
+      <p>Bu linki işçiyə göndərin. O, qeydiyyatdan keçib öz ezamiyyətlərini və xərclərini yazacaq.</p>
+      <div class="copy-row"><input id="invite" readonly aria-label="Dəvət linki" value="{{ invite }}" onclick="this.select()"></div>
+      <small>{% if local %}Bu link yalnız sizin kompüterdə açılır. Başqasına göndərmək üçün əvvəl 2_internet_linki.bat faylını açın.{% else %}Link yalnız sizin şirkətə aiddir və siz yeniləyənə qədər işləyir.{% endif %}</small>
+      <form method="post" action="{{ url_for('invite_renew') }}" onsubmit="return confirm('Köhnə dəvət linki işləməyəcək. Yenilənsin?')"><button>Linki yenilə</button></form>
+    </section>
+    <form method="post" class="stack boxed">
+      <h2>Siyahıya əllə əlavə et</h2>
+      <label>Ad və soyad <input name="full_name" required maxlength="100" autocomplete="off" value="{{ request.form.full_name }}"></label>
+      <label>E-poçt <input type="email" name="email" maxlength="100" autocomplete="off" value="{{ request.form.email }}"></label>
+      <div class="pair">
+        <label>Vəzifə <input name="job_title" maxlength="100" value="{{ request.form.job_title }}"></label>
+        <label>Şöbə <input name="department" maxlength="100" value="{{ request.form.department }}"></label>
+      </div>
+      <button class="primary">İşçini əlavə et</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

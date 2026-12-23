@@ -1,0 +1,8 @@
+{# Plan formasının sahələri. Adları və qiyməti seçilmiş yerə görə plan.js dəyişir. #}
+<label>Hansı gün <input type="date" name="visit_date" required></label>
+<div class="pair">
+  <label><span data-label="quantity">Neçə dəfə</span> <input type="number" name="quantity" min="1" max="999" value="1" required></label>
+  <label><span data-label="people">Neçə nəfər</span> <input type="number" name="people" min="1" max="999" value="1" required></label>
+</div>
+<label><span data-label="unit_price">Bir nəfərin qiyməti, AZN</span> <input type="number" name="unit_price" min="0" max="99999999" step="0.01" value="0" required></label>
+<p class="plan-sum" aria-live="polite">Cəmi: <strong data-total>0.00 AZN</strong></p>

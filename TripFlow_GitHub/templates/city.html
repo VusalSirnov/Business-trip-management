@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ city.city }}{% endblock %}
+{% block main_class %}city{% endblock %}
+{% block head %}
+<script type="importmap">{"imports": {"three": "{{ url_for('static', filename='vendor/three.module.js') }}"}}</script>
+{% endblock %}
+{% block content %}
+<section class="board">
+  <a class="back" href="{{ url_for('map3d.cities') }}">← Bütün şəhərlər</a>
+  <div class="board-head">
+    <div><h1>{{ city.city }}</h1><p>{{ city.country }}{% if city.continent %}, {{ city.continent }}{% endif %}</p></div>
+    <a class="button primary" href="{{ url_for('book', city=city.id) }}">Səfər bron et</a>
+  </div>
+  <p>Otelə klikləyib bron edin. Səfəriniz varsa, restoran və gəzməli yerləri onun planına əlavə edin.</p>
+  <p id="plan-status" class="notice ok" role="status" hidden></p>
+  <p><span class="demo-tag">Nümunə</span> Otel, market, restoran və qiymətlər uydurmadır, real bron edilmir. Tanınmış yerlərin 3D görünüşü sadələşdirilib.</p>
+  <ul id="place-list" class="place-list"></ul>
+  <small id="sync-status" role="status"></small>
+  {% if user.admin %}
+  <button id="add-place">Məkan əlavə et</button>
+  {% endif %}
+</section>
+<section class="map" aria-label="{{ city.city }}: 3D şəhər səhnəsi">
+  <div id="scene" data-api="{{ url_for('map3d.api_places', city_id=city.id) }}" data-city="{{ city.id }}" data-trips="{{ url_for('api_trips') }}" data-book="{{ url_for('book', city=city.id) }}"></div>
+  <div id="cards" class="cards" hidden></div>
+  <p id="scene-message" class="map-message">Səhnə yüklənir…</p>
+  <div class="map-tools">
+    <div class="filters" role="group" aria-label="Görünüş">
+      <button data-view="scene" aria-pressed="true">3D səhnə</button>
+      <button data-view="cards" aria-pressed="false">Kartlar</button>
+      <button id="alive" aria-pressed="false" hidden>Şəhəri canlandır</button>
+    </div>
+  </div>
+  <p id="slow-hint" class="slow-hint" hidden>3D bu cihazda ləng işləyir. Kartlar görünüşü daha rahat ola bilər.</p>
+  <aside id="place-panel" class="map-panel" aria-live="polite" hidden></aside>
+</section>
+
+<dialog id="plan-dialog" aria-labelledby="plan-dialog-title">
+  <form class="stack" method="dialog">
+    <h2 id="plan-dialog-title"></h2>
+    <label>Ezamiyyət <select name="trip_id" required></select></label>
+    <input type="hidden" name="place_id">
+    {% include "_plan_fields.html" %}
+    <p class="notice error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="primary">Plana əlavə et</button>
+      <button type="button" data-close>İmtina</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="place-dialog" aria-labelledby="place-dialog-title">
+  <form class="stack" method="dialog">
+    <h2 id="place-dialog-title"></h2>
+    <label>Növ
+      <select name="place_type">
+        {% for key, label in PLACE_TYPES.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label id="variant-field" hidden>3D görünüş
+      <select name="variant">
+        <option value="">Ada görə özü seçilsin</option>
+        {% for key, label in LANDMARKS.items()|sort(attribute='1') %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Ad <input name="name" maxlength="150" required></label>
+    <label>Ünvan <input name="address" maxlength="250" required></label>
+    <label>Qiymət və ya iş saatı <input name="price_info" maxlength="100" placeholder="120 AZN / gecə"></label>
+    <p class="notice error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="primary">Saxla</button>
+      <button type="button" data-close>İmtina</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
+  <form class="stack" method="dialog">
+    <h2 id="delete-dialog-title">Məkanı silmək istəyirsiniz?</h2>
+    <p id="delete-text"></p>
+    <p class="notice error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="reject">Sil</button>
+      <button type="button" data-close>İmtina</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='city.js') }}"></script>{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import budget_bar %}
+{% block title %}Hesabat{% endblock %}
+{% block content %}
+<h1>Hesabat</h1>
+{% if budgets %}
+{% set biggest = [budgets|map(attribute=2)|max, budgets|map(attribute=3)|max, 1]|max %}
+<section class="stack">
+  <h2>Büdcə və faktiki xərc</h2>
+  <p class="legend"><span class="plan">Büdcə</span><span>Faktiki xərc</span></p>
+  <div class="chart">
+    {% for id, destination, budget, spent in budgets %}
+    <div>
+      <a href="{{ url_for('trip', trip_id=id) }}">{{ destination }}</a>
+      <div class="pair-bars">
+        <div class="bar plan"><span style="width: {{ (budget / biggest * 100)|round(1) }}%"></span></div>
+        <div class="bar"><span style="width: {{ (spent / biggest * 100)|round(1) }}%"></span></div>
+      </div>
+      <span class="num"><small>{{ budget|money }}</small>{{ spent|money }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="scroll"><table class="stacked">
+    <thead><tr><th>Təyinat</th><th class="num">Büdcə, AZN</th><th class="num">Xərc, AZN</th><th class="num">Qalıq, AZN</th><th>İstifadə</th></tr></thead>
+    <tbody>
+      {% for id, destination, budget, spent in budgets %}
+      <tr>
+        <td data-label="Təyinat"><a href="{{ url_for('trip', trip_id=id) }}">{{ destination }}</a></td>
+        <td data-label="Büdcə" class="num">{{ budget|money }}</td><td data-label="Xərc" class="num">{{ spent|money }}</td>
+        <td data-label="Qalıq" class="num {{ 'over-text' if spent > budget }}">{{ (budget - spent)|money }}</td>
+        <td data-label="İstifadə" class="nowrap">{% if budget %}{{ ('%.1f'|format(spent / budget * 100))|replace('.', ',') }}%{% else %}–{% endif %}{% if spent > budget %} <span class="over-text">büdcə aşılıb</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% else %}<p class="empty">Hesabat üçün hələ ezamiyyət yoxdur.</p>{% endif %}
+
+<div class="pair report-pair">
+  <section class="stack">
+    <h2>Kateqoriyalar üzrə xərc, AZN</h2>
+    {% if categories %}
+    <div class="chart">
+      {% for code, total in categories %}
+      <div><span>{{ CATEGORIES[code] }}</span><div class="bar"><span style="width: {{ (total / categories[0][1] * 100)|round(1) }}%"></span></div><span class="num">{{ total|money }}</span></div>
+      {% endfor %}
+      <div><strong>Cəmi</strong><span></span><strong class="num">{{ categories|sum(attribute=1)|money }}</strong></div>
+    </div>
+    {% else %}<p class="empty">Hələ xərc yoxdur.</p>{% endif %}
+  </section>
+  <section class="stack">
+    <h2>Statuslar üzrə ezamiyyət sayı</h2>
+    {% if statuses %}
+    <div class="chart">
+      {% for code, count in statuses %}
+      <div><span>{{ STATUSES[code] }}</span><div class="bar"><span style="width: {{ (count / statuses[0][1] * 100)|round(1) }}%"></span></div><span class="num">{{ count }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty">Hələ ezamiyyət yoxdur.</p>{% endif %}
+  </section>
+</div>
+
+<h2>İşçilər üzrə</h2>
+<div class="scroll"><table class="stacked">
+  <thead><tr><th>İşçi</th><th class="num">Ezamiyyət sayı</th><th class="num">Xərc, AZN</th></tr></thead>
+  <tbody>
+    {% for id, name, count, total in people %}
+    <tr><td data-label="İşçi">{{ name }}</td><td data-label="Ezamiyyət" class="num">{{ count }}</td><td data-label="Xərc" class="num">{{ total|money }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

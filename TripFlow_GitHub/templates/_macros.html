@@ -1,0 +1,20 @@
+{% macro status(code, labels) %}<span class="status {{ code|lower }}">{{ labels[code] }}</span>{% endmacro %}
+
+{# Xərcin büdcəyə nisbəti. Büdcə aşılanda zolaq qırmızı olur. #}
+{% macro budget_bar(spent, budget) %}
+{% set share = (spent / budget * 100) if budget else (101 if spent else 0) %}
+<div class="bar {{ 'over' if share > 100 }}" role="img" aria-label="Büdcənin {{ share|round|int }} faizi xərclənib">
+  <span style="width: {{ [share, 100]|min|round(1) }}%"></span>
+</div>
+{% endmacro %}
+
+{% macro left(budget, spent) %}{% if spent > budget %}<span class="over-text">Büdcə {{ (spent - budget)|money }} AZN aşılıb</span>{% else %}{{ (budget - spent)|money }} AZN{% endif %}{% endmacro %}
+
+{# Adminin bron üzrə qərarı #}
+{% macro booking_actions(b) %}
+<form class="actions" method="post" action="{{ url_for('booking_decision', reference=b.reference) }}">
+  <button class="approve" name="decision" value="approve">Təsdiq et</button>
+  <button class="reject" name="decision" value="reject">Rədd et</button>
+  <a class="button link" href="{{ url_for('booking_view', reference=b.reference) }}">Ətraflı</a>
+</form>
+{% endmacro %}
