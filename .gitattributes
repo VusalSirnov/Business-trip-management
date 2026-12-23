@@ -1,0 +1,3 @@
+# .bat fayllari Windows setir sonlari ile qalsin
+*.bat -text
+*.bin binary
